@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PingFix: Simulator Troubleshooting Jaringan 2D</title>
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("pingfix_theme_v1");
+      if (savedTheme === "dark" || savedTheme === "light") {
+        document.documentElement.setAttribute("data-theme", savedTheme);
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Reusable schematic mark definition (0x0 hidden sprite) -->
+  <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+    <defs>
+      <symbol id="pingfix-mark" viewBox="0 0 28 28">
+        <rect x="2" y="3" width="24" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M9 3v5h10V3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <circle cx="9.5" cy="17.5" r="2.6" fill="currentColor"/>
+        <circle cx="18.5" cy="17.5" r="2.6" fill="var(--accent, #c4451c)"/>
+        <path d="M12.1 17.5h3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icon-sun" viewBox="0 0 20 20">
+        <circle cx="10" cy="10" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icon-moon" viewBox="0 0 20 20">
+        <path d="M15.8 12.6A6.5 6.5 0 0 1 7.4 4.2a6.6 6.6 0 1 0 8.4 8.4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Start / Workbench Hub Screen -->
+  <section id="screen-start" class="screen start-screen">
+    <div class="workbench-wrap">
+      <header class="masthead">
+        <div class="brand-lockup">
+          <svg class="brand-mark-svg" width="30" height="30" aria-hidden="true"><use href="#pingfix-mark"/></svg>
+          <div>
+            <span class="brand-name">PingFix</span>
+            <span class="brand-sub">Lab Troubleshooting Jaringan 2D</span>
+          </div>
+        </div>
+        <nav class="masthead-actions" aria-label="Utilitas utama">
+          <button type="button" class="btn btn--sm js-theme-toggle" aria-pressed="false" aria-label="Ubah ke mode gelap">
+            <svg class="btn-ico" width="16" height="16" aria-hidden="true"><use href="#icon-moon"/></svg>
+            <span class="js-theme-label">Mode Gelap</span>
+          </button>
+          <button id="btn-toggle-demo" type="button" class="btn btn--sm" aria-pressed="false">
+            Mode Demo Penguji: OFF
+          </button>
+          <button id="btn-open-help-start" type="button" class="btn btn--sm">Panduan Jaringan</button>
+        </nav>
+      </header>
+
+      <main class="hub-split">
+        <!-- Left Primary Column: Campaign + Multiplayer Strip -->
+        <div class="hub-primary">
+          <section class="panel hero-panel" aria-labelledby="hero-heading">
+            <h1 id="hero-heading" class="hero-title">
+              Perbaiki jaringan yang putus, buktikan langsung dengan Tes Ping.
+            </h1>
+            <p class="hero-lead">
+              Periksa topologi, temukan salah IP, subnet, gateway, kabel, DNS, NAT, atau pembagian bandwidth QoS pada perangkat yang bermasalah.
+            </p>
+
+            <div class="campaign-strip">
+              <div class="campaign-meta">
+                <div>
+                  <span class="spec-label">Alur Utama: 8 Stage</span>
+                  <strong id="hub-stage-next" class="campaign-next">Mulai dari Stage 1: Ruang Staf</strong>
+                </div>
+                <span id="hub-stage-progress" class="mono-stat">0/8 Stage • 0 Bintang</span>
+              </div>
+              <div class="progress-track" aria-hidden="true">
+                <div id="hub-stage-bar" class="progress-fill" style="width: 0%"></div>
+              </div>
+              <div class="campaign-foot">
+                <p class="muted-note">Stage 1 sampai 3 terbuka gratis. Stage 4 sampai 8 mencakup NAT, QoS, dan skenario 5-Router.</p>
+                <button id="btn-open-stages" type="button" class="btn btn--primary">Buka Peta Stage</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel mp-strip" aria-labelledby="mp-strip-heading">
+            <div class="mp-strip-info">
+              <div class="mp-strip-head">
+                <h2 id="mp-strip-heading">Arena Multiplayer</h2>
+                <span class="status-chip">
+                  <i id="hub-mp-dot" class="status-led" aria-hidden="true"></i>
+                  <span id="hub-mp-status">Memeriksa server...</span>
+                </span>
+              </div>
+              <p class="muted-note">
+                Adu cepat 5 atau 10 ronde dengan topologi identik lewat Live Room LAN atau Duel Kode Arena tanpa server.
+              </p>
+            </div>
+            <button id="btn-open-mp" type="button" class="btn btn--outline">Buka Arena</button>
+          </section>
+        </div>
+
+        <!-- Right Column: Bench Practice Config -->
+        <aside class="panel drill-panel" aria-labelledby="drill-heading">
+          <div class="panel-head-ruled">
+            <div>
+              <span class="spec-label">Drill Mandiri</span>
+              <h2 id="drill-heading">Mode Latihan Acak</h2>
+            </div>
+            <span id="hub-practice-sync" class="spec-tag">Ikut Progres Stage</span>
+          </div>
+
+          <p class="muted-note">
+            Soal dibangkitkan acak sesuai materi yang sudah terbuka di Stage. Tingkat Mudah selalu siap dimainkan.
+          </p>
+
+          <fieldset class="bench-fieldset">
+            <legend>Tingkat Kesulitan</legend>
+            <div class="seg-grid seg-grid--3">
+              <label class="seg-option">
+                <input type="radio" name="difficulty" value="easy" checked>
+                <span class="seg-box">
+                  <strong>Mudah</strong>
+                  <small id="lock-easy-note">Terbuka</small>
+                </span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="difficulty" value="medium">
+                <span class="seg-box">
+                  <strong>Sedang</strong>
+                  <small id="lock-medium-note">Stage 5</small>
+                </span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="difficulty" value="hard">
+                <span class="seg-box">
+                  <strong>Sulit</strong>
+                  <small id="lock-hard-note">Stage 8</small>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="bench-fieldset">
+            <legend>Aturan Nyawa</legend>
+            <div class="seg-grid seg-grid--2">
+              <label class="seg-option">
+                <input type="radio" name="playmode" value="exhibition" checked>
+                <span class="seg-box">
+                  <strong>Pameran</strong>
+                  <small>Nyawa tak terbatas</small>
+                </span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="playmode" value="challenge">
+                <span class="seg-box">
+                  <strong>Tantangan</strong>
+                  <small>Maksimal 3 nyawa</small>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="drill-footer">
+            <div id="best-score" class="best-score-line">Belum ada skor tersimpan.</div>
+            <button id="btn-start-practice" type="button" class="btn btn--ink btn--full">Mulai Latihan</button>
+          </div>
+        </aside>
+      </main>
+
+      <footer class="start-footer">
+        <span>Berjalan lokal di browser (HTML, JS ES Modules, SVG). Jalankan <code>node server.mjs</code> untuk Live Room LAN.</span>
+        <span>Terinspirasi dari mekanik game <em>Cirlearn</em> karya tim TelorGulung.</span>
+      </footer>
+    </div>
+  </section>
+
+  <!-- Stage Map Screen -->
+  <section id="screen-stages" class="screen" hidden>
+    <div class="subscreen-wrap">
+      <header class="hud">
+        <div class="hud-group">
+          <button id="btn-stages-back" type="button" class="btn btn--sm">Kembali</button>
+          <div class="hud-brand-inline">
+            <svg class="brand-mark-svg" width="22" height="22" aria-hidden="true"><use href="#pingfix-mark"/></svg>
+            <span class="hud-brand">Peta Stage</span>
+          </div>
+          <span id="stages-summary-badge" class="mono-stat">0/8 Selesai</span>
+        </div>
+        <div class="hud-group">
+          <button type="button" class="btn btn--sm js-theme-toggle" aria-pressed="false" aria-label="Ubah ke mode gelap">
+            <svg class="btn-ico" width="16" height="16" aria-hidden="true"><use href="#icon-moon"/></svg>
+            <span class="js-theme-label">Mode Gelap</span>
+          </button>
+          <button id="btn-stages-demo" type="button" class="btn btn--sm" aria-pressed="false">Mode Demo Penguji: OFF</button>
+        </div>
+      </header>
+
+      <main>
+        <div class="panel stages-overview">
+          <div class="stages-overview-text">
+            <h1 class="subscreen-title">Kurikulum 8 Kasus Jaringan</h1>
+            <p id="stages-progress-note" class="muted-note">
+              Selesaikan tiap stage untuk membuka tantangan berikutnya. Mode Demo Penguji membuka seluruh stage saat presentasi.
+            </p>
+          </div>
+          <div class="stages-progress-box">
+            <div class="progress-track" aria-hidden="true">
+              <div id="stages-progress-bar" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="stages-grid" class="stages-grid"></div>
+      </main>
+    </div>
+  </section>
+
+  <!-- Multiplayer Hub / Lobby / Leaderboard Screen -->
+  <section id="screen-mp" class="screen" hidden>
+    <div class="subscreen-wrap">
+      <header class="hud">
+        <div class="hud-group">
+          <button id="btn-mp-back" type="button" class="btn btn--sm">Kembali ke Menu</button>
+          <div class="hud-brand-inline">
+            <svg class="brand-mark-svg" width="22" height="22" aria-hidden="true"><use href="#pingfix-mark"/></svg>
+            <span class="hud-brand">Arena Multiplayer</span>
+          </div>
+          <span id="mp-server-badge" class="spec-tag">Memeriksa...</span>
+        </div>
+        <div class="hud-group">
+          <button type="button" class="btn btn--sm js-theme-toggle" aria-pressed="false" aria-label="Ubah ke mode gelap">
+            <svg class="btn-ico" width="16" height="16" aria-hidden="true"><use href="#icon-moon"/></svg>
+            <span class="js-theme-label">Mode Gelap</span>
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <!-- Setup Panels -->
+        <div id="mp-setup-view" class="mp-grid">
+          <section class="panel mp-card">
+            <div class="panel-head-ruled">
+              <div>
+                <span class="spec-label">Multi-Perangkat LAN</span>
+                <h1 class="subscreen-title">Live Room LAN</h1>
+              </div>
+              <span id="mp-live-tag" class="spec-tag">Memeriksa</span>
+            </div>
+
+            <p id="mp-live-desc" class="muted-note" style="margin-bottom:12px;">
+              Buat room di laptop host atau gabung dari HP menggunakan Kode Room.
+            </p>
+
+            <div id="mp-live-offline-banner" class="notice-banner" hidden>
+              <strong>Server Live LAN belum berjalan.</strong>
+              <span>Jalankan <code>node server.mjs</code> di terminal untuk mengaktifkan Live Room, atau gunakan Duel Kode Arena di sebelah kanan.</span>
+            </div>
+
+            <div id="mp-live-forms" class="mp-subgrid">
+              <div class="iface-box">
+                <h2 class="box-heading">Buat Room Baru (Host)</h2>
+                <div class="field">
+                  <label for="mp-host-name">Nama Host</label>
+                  <input id="mp-host-name" type="text" value="Host Lab" maxlength="20">
+                </div>
+                <div class="mp-two-col">
+                  <div class="field">
+                    <label for="mp-host-rounds">Jumlah Ronde</label>
+                    <select id="mp-host-rounds">
+                      <option value="5" selected>5 Ronde</option>
+                      <option value="10">10 Ronde</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="mp-host-time">Waktu per Ronde</label>
+                    <select id="mp-host-time">
+                      <option value="30">30 Detik</option>
+                      <option value="60" selected>1 Menit</option>
+                      <option value="120">2 Menit</option>
+                      <option value="180">3 Menit</option>
+                      <option value="300">5 Menit</option>
+                      <option value="420">7 Menit</option>
+                      <option value="600">10 Menit</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="mp-host-mix">Paket Soal</label>
+                  <select id="mp-host-mix">
+                    <option value="mixed" selected>Campuran</option>
+                    <option value="easy">Mudah (LAN)</option>
+                    <option value="medium">Sedang (NAT/QoS)</option>
+                    <option value="hard">Sulit (Multi-Router)</option>
+                  </select>
+                </div>
+                <button id="btn-mp-create" type="button" class="btn btn--primary">Buat Live Room</button>
+              </div>
+
+              <div class="iface-box">
+                <h2 class="box-heading">Gabung Room (Peserta)</h2>
+                <div class="field">
+                  <label for="mp-join-code">Kode Room</label>
+                  <input id="mp-join-code" type="text" placeholder="Contoh: PF482" maxlength="8" style="text-transform:uppercase;">
+                </div>
+                <div class="field">
+                  <label for="mp-join-name">Nama Kamu</label>
+                  <input id="mp-join-name" type="text" placeholder="Nama peserta" maxlength="20">
+                </div>
+                <button id="btn-mp-join" type="button" class="btn btn--ink">Gabung Live Room</button>
+              </div>
+            </div>
+            <p id="mp-error-msg" class="mp-err" role="alert" hidden></p>
+          </section>
+
+          <section class="panel mp-card">
+            <div class="panel-head-ruled">
+              <div>
+                <span class="spec-label">Mode Statis</span>
+                <h2 class="subscreen-title">Duel Kode Arena</h2>
+              </div>
+              <span class="spec-tag spec-tag--ok">Siap Tanpa Server</span>
+            </div>
+            <p class="muted-note" style="margin-bottom:14px;">
+              Dua pemain memasukkan <strong>Kode Arena yang sama</strong> di perangkat masing-masing untuk mendapat urutan soal dan topologi identik, lalu membandingkan skor serta total waktu.
+            </p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="duel-code">Kode Arena</label>
+                <input id="duel-code" type="text" value="ARENA-01" maxlength="16" style="text-transform:uppercase;">
+              </div>
+              <div class="mp-two-col">
+                <div class="field">
+                  <label for="duel-rounds">Jumlah Ronde</label>
+                  <select id="duel-rounds">
+                    <option value="5" selected>5 Ronde</option>
+                    <option value="10">10 Ronde</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="duel-mix">Paket Soal</label>
+                  <select id="duel-mix">
+                    <option value="mixed" selected>Campuran</option>
+                    <option value="easy">Mudah</option>
+                    <option value="medium">Sedang</option>
+                    <option value="hard">Sulit</option>
+                  </select>
+                </div>
+              </div>
+              <button id="btn-duel-start" type="button" class="btn btn--primary">Mulai Duel Kode</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Live Room Lobby / Leaderboard / Podium View -->
+        <section id="mp-room-view" class="panel mp-card" hidden>
+          <div class="room-header">
+            <div class="room-ticket">
+              <span class="spec-label">Kode Room</span>
+              <div class="room-code-row">
+                <h2 id="mp-room-code-big" class="room-code-big">-----</h2>
+                <button id="btn-mp-copy-code" type="button" class="btn btn--sm">Salin Kode</button>
+              </div>
+              <p id="mp-room-subtitle" class="muted-note"></p>
+            </div>
+            <div class="action-bar">
+              <button id="btn-mp-host-start" type="button" class="btn btn--primary" hidden>Mulai Ronde</button>
+              <button id="btn-mp-host-end-round" type="button" class="btn btn--warn" hidden>Tutup Ronde Ini</button>
+              <button id="btn-mp-host-finish" type="button" class="btn btn--danger" hidden>Akhiri Pertandingan</button>
+              <button id="btn-mp-leave" type="button" class="btn">Keluar Room</button>
+            </div>
+          </div>
+
+          <div id="mp-room-countdown" class="hint-box" style="margin:0 0 14px;" hidden></div>
+
+          <div id="mp-podium" class="podium-grid" hidden></div>
+
+          <div class="panel-head-ruled" style="margin-top:6px;">
+            <h3 class="box-heading">Papan Peringkat</h3>
+            <span id="mp-player-count" class="mono-stat">0 Pemain</span>
+          </div>
+          <div id="mp-leaderboard" class="leaderboard-list"></div>
+        </section>
+      </main>
+    </div>
+  </section>
+
+  <!-- Game Screen (Shared across Stage, Practice, and Multiplayer rounds) -->
+  <section id="screen-game" class="screen" hidden>
+    <header class="hud hud--game">
+      <div class="hud-group">
+        <button id="btn-exit" type="button" class="btn btn--sm">Keluar</button>
+        <div class="hud-brand-inline">
+          <svg class="brand-mark-svg" width="20" height="20" aria-hidden="true"><use href="#pingfix-mark"/></svg>
+          <span class="hud-brand">PingFix</span>
+        </div>
+        <div class="hud-metrics">
+          <div class="hud-stat"><span>Skor</span> <strong id="hud-score">0</strong></div>
+          <div class="hud-stat"><span>Streak</span> <strong id="hud-streak">0</strong></div>
+          <div class="hud-stat"><span>Ronde</span> <strong id="hud-round">1</strong></div>
+          <div id="hud-timer-wrap" class="hud-stat" hidden><span>Waktu</span> <strong id="hud-timer">90s</strong></div>
+          <div class="hud-stat"><span>Nyawa</span> <span id="hud-lives" class="lives" aria-label="Nyawa"></span></div>
+        </div>
+      </div>
+      <div class="hud-group">
+        <button type="button" class="btn btn--sm js-theme-toggle" aria-pressed="false" aria-label="Ubah ke mode gelap">
+          <svg class="btn-ico" width="16" height="16" aria-hidden="true"><use href="#icon-moon"/></svg>
+          <span class="js-theme-label">Mode Gelap</span>
+        </button>
+        <button id="btn-sound" type="button" class="btn btn--sm" aria-pressed="true">Suara: ON</button>
+        <button id="btn-open-help" type="button" class="btn btn--sm">Panduan</button>
+      </div>
+    </header>
+
+    <main class="game-shell">
+      <section class="panel case-banner" aria-labelledby="case-title">
+        <div class="case-brief">
+          <div class="case-tags">
+            <span id="case-diff-tag" class="tag tag--easy">Mudah</span>
+            <span id="case-mode-tag" class="spec-tag">Mode Pameran</span>
+            <span id="case-id-tag" class="mono-id"></span>
+          </div>
+          <h1 id="case-title" class="case-title">Memuat kasus...</h1>
+          <p id="case-story" class="case-story"></p>
+        </div>
+        <div class="target-box">
+          <small>Target Uji Koneksi</small>
+          <code id="case-target">-</code>
+        </div>
+      </section>
+
+      <div class="main-column">
+        <section class="panel board-card" aria-label="Diagram Topologi Jaringan">
+          <div class="board-head">
+            <span>Klik perangkat atau kabel pada diagram untuk memeriksa dan memperbaiki konfigurasi.</span>
+            <div class="legend">
+              <span><i class="dot dot--ok" aria-hidden="true"></i>Normal</span>
+              <span><i class="dot dot--warn" aria-hidden="true"></i>Port/NAT/QoS</span>
+              <span><i class="dot dot--fault" aria-hidden="true"></i>Gangguan</span>
+            </div>
+          </div>
+          <div class="svg-wrap">
+            <svg id="topology-svg" viewBox="0 0 900 480" role="img" aria-label="Diagram Topologi Jaringan 2D"></svg>
+          </div>
+          <div class="mobile-pan-hint">Geser diagram ke kiri/kanan pada layar kecil, atau pilih perangkat cepat:</div>
+          <div id="device-quick-bar" class="quick-bar" aria-label="Pilih cepat perangkat"></div>
+        </section>
+
+        <section class="panel terminal-card" aria-label="Diagnostik dan Aksi">
+          <div class="panel-head-ruled">
+            <h2 class="box-heading">Diagnostik &amp; Pengujian</h2>
+            <span id="round-status-badge" class="spec-tag">Siap Uji</span>
+          </div>
+
+          <div class="action-bar">
+            <button id="btn-ping" type="button" class="btn btn--primary">Tes Ping</button>
+            <button id="btn-hint" type="button" class="btn btn--warn">Hint (0/3)</button>
+            <button id="btn-reset" type="button" class="btn">Reset</button>
+            <button id="btn-giveup" type="button" class="btn btn--danger">Nyerah</button>
+            <button id="btn-next" type="button" class="btn btn--success" hidden>Kasus Berikutnya</button>
+            <span id="ping-inline-summary" class="ping-inline-summary" aria-live="polite"></span>
+          </div>
+
+          <div id="terminal-output" class="terminal" aria-live="polite"></div>
+          <div id="hint-box" class="hint-box" hidden></div>
+          <div id="solution-box" class="solution-box" hidden></div>
+        </section>
+      </div>
+
+      <aside class="side-stack" aria-label="Inspektur Perangkat">
+        <section class="panel inspector-card">
+          <div class="panel-head-ruled">
+            <h2 id="inspector-title" class="box-heading">Inspektur Perangkat</h2>
+            <span id="inspector-kind" class="spec-tag">Pilih item</span>
+          </div>
+          <div id="inspector-body" class="form-grid"></div>
+        </section>
+      </aside>
+    </main>
+  </section>
+
+  <!-- Summary / Game Over / Duel Result Screen -->
+  <section id="screen-gameover" class="screen screen--center" hidden>
+    <main class="panel start-card gameover-card">
+      <div class="brand-lockup" style="margin-bottom:14px;">
+        <svg class="brand-mark-svg" width="30" height="30" aria-hidden="true"><use href="#pingfix-mark"/></svg>
+        <div>
+          <h1 id="go-title" class="subscreen-title">Sesi Selesai</h1>
+          <span id="go-subtitle" class="muted-note">Ringkasan</span>
+        </div>
+      </div>
+
+      <p id="gameover-reason" class="muted-note" style="margin-bottom:12px;"></p>
+      <div id="gameover-solution" class="solution-box" style="margin-bottom:16px;"></div>
+
+      <div class="gameover-stats">
+        <div class="stat-tile">
+          <strong id="go-score">0</strong>
+          <span>Skor Akhir</span>
+        </div>
+        <div class="stat-tile">
+          <strong id="go-solved">0</strong>
+          <span>Kasus Selesai</span>
+        </div>
+        <div class="stat-tile">
+          <strong id="go-best">0</strong>
+          <span id="go-third-label">Skor Terbaik</span>
+        </div>
+      </div>
+
+      <div class="start-actions">
+        <button id="btn-play-again" type="button" class="btn btn--primary btn--big">Main Lagi</button>
+        <button id="btn-go-home" type="button" class="btn">Menu Awal</button>
+      </div>
+    </main>
+  </section>
+
+  <!-- Cheat Sheet Modal -->
+  <div id="modal-help" class="modal-backdrop" hidden>
+    <div class="panel modal-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="modal-head">
+        <div>
+          <span class="spec-label">Referensi Praktikum</span>
+          <h2 id="help-title">Panduan Cepat Jaringan</h2>
+        </div>
+        <button id="btn-close-help" type="button" class="btn btn--sm">Tutup</button>
+      </div>
+      <div class="cheat-list">
+        <div class="cheat-item">
+          <strong>1. IP &amp; Subnet Mask</strong>
+          <p>Perangkat di satu kabel atau switch harus berada dalam <em>subnet</em> yang sama dengan interface Router-nya. Mask umum: <code>/24 = 255.255.255.0</code>, <code>/25 = 255.255.255.128</code>, <code>/26 = 255.255.255.192</code>.</p>
+        </div>
+        <div class="cheat-item">
+          <strong>2. Default Gateway</strong>
+          <p>Untuk menghubungi jaringan berbeda (misal PC ke Server di balik Router), Default Gateway harus diisi IP interface Router di segmen yang sama.</p>
+        </div>
+        <div class="cheat-item">
+          <strong>3. DNS Server</strong>
+          <p>Jika keluhan berupa gagal membuka nama domain (seperti <code>erapor.sekolah.id</code>), pastikan kolom DNS pada PC mengarah ke IP Server DNS yang benar.</p>
+        </div>
+        <div class="cheat-item">
+          <strong>4. Kabel, Port &amp; IP Ganda</strong>
+          <p>Klik garis merah bertanda <code>×</code> untuk menyambung kabel putus, atau klik Switch/Router untuk menyalakan port yang mati. Pastikan tidak ada dua perangkat memakai IP yang sama.</p>
+        </div>
+        <div class="cheat-item">
+          <strong>5. NAT (Network Address Translation)</strong>
+          <p>Agar IP privat (<code>192.168.x.x</code> / <code>10.x.x.x</code>) bisa mengakses Server Publik, aktifkan <strong>NAT</strong> pada Router, arahkan ke interface WAN yang benar (<code>wan0</code>), dan pastikan <em>Source Subnet</em> sesuai jaringan LAN pengirim.</p>
+        </div>
+        <div class="cheat-item">
+          <strong>6. Pembagian Bandwidth (QoS)</strong>
+          <p>Buka panel <strong>QoS</strong> pada Router: jumlah alokasi semua perangkat tidak boleh melebihi kapasitas total ISP, dan perangkat penting harus mendapat minimal Mbps sesuai keluhan.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

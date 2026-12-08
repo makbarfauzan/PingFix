@@ -1,0 +1,14 @@
+{
+  "name": "pingfix",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PingFix — Game troubleshooting jaringan komputer 2D dengan mode Latihan, Stage berjenjang, dan Multiplayer gaya Quizizz.",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node tests/test_simulator_and_gen.mjs && node tests/test_generator_audit.mjs && node tests/test_no_unescaped_names.mjs && node tests/test_multiplayer_server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
